@@ -127,59 +127,79 @@ class _LettersScreenState extends ConsumerState<LettersScreen> {
 
           // ── Body ─────────────────────────────────────────────────────────────
           Expanded(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Letter list
-                Expanded(
-                  child: lettersAsync.when(
-                    loading: () => const Center(child: ProgressRing()),
-                    error: (e, _) => Center(child: Text('Error: $e')),
-                    data: (letters) {
-                      final filtered = letters
-                          .where((l) =>
-                      _searchQuery.isEmpty ||
-                          l.subject.toLowerCase().contains(_searchQuery) ||
-                          l.fromName.toLowerCase().contains(_searchQuery) ||
-                          l.diaryNumber.toLowerCase().contains(_searchQuery))
-                          .toList();
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final isNarrow = constraints.maxWidth < 1000;
 
-                      if (filtered.isEmpty) {
-                        return const Center(
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(FluentIcons.mail, size: 56,
-                                  color: Color(0xFFBDC3C7)),
-                              SizedBox(height: 12),
-                              Text('No letters found',
-                                  style: TextStyle(
-                                      color: Color(0xFF95A5A6), fontSize: 15)),
-                            ],
-                          ),
-                        );
-                      }
+                return Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Letter list
+                    Expanded(
+                      child: lettersAsync.when(
+                        loading: () => const Center(child: ProgressRing()),
+                        error: (e, _) => Center(child: Text('Error: $e')),
+                        data: (letters) {
+                          final filtered = letters
+                              .where((l) =>
+                          _searchQuery.isEmpty ||
+                              l.subject.toLowerCase().contains(_searchQuery) ||
+                              l.fromName.toLowerCase().contains(_searchQuery) ||
+                              l.diaryNumber.toLowerCase().contains(_searchQuery))
+                              .toList();
 
-                      return ListView.builder(
-                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                        itemCount: filtered.length,
-                        itemBuilder: (_, i) => LetterCard(
-                          letter: filtered[i],
-                          isSelected:
-                          selectedLetter?.id == filtered[i].id,
-                          onTap: () => ref
-                              .read(selectedLetterIdProvider.notifier)
-                              .state = filtered[i].id,
-                        ),
-                      );
-                    },
-                  ),
-                ),
+                          if (filtered.isEmpty) {
+                            return const Center(
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Icon(FluentIcons.mail, size: 56,
+                                      color: Color(0xFFBDC3C7)),
+                                  SizedBox(height: 12),
+                                  Text('No letters found',
+                                      style: TextStyle(
+                                          color: Color(0xFF95A5A6), fontSize: 15)),
+                                ],
+                              ),
+                            );
+                          }
 
-                // Detail panel
-                if (selectedLetter != null)
-                  LetterDetailPanel(letter: selectedLetter),
-              ],
+                          return ListView.builder(
+                            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                            itemCount: filtered.length,
+                            itemBuilder: (_, i) => LetterCard(
+                              letter: filtered[i],
+                              isSelected: !isNarrow && selectedLetter?.id == filtered[i].id,
+                              onTap: () {
+                                ref.read(selectedLetterIdProvider.notifier).state = filtered[i].id;
+                                if (isNarrow) {
+                                  showDialog(
+                                    context: context,
+                                    builder: (_) => ContentDialog(
+                                      constraints: const BoxConstraints(maxWidth: 400),
+                                      content: LetterDetailPanel(letter: filtered[i]),
+                                      actions: [
+                                        Button(
+                                          child: const Text('Close'),
+                                          onPressed: () => Navigator.pop(context),
+                                        ),
+                                      ],
+                                    ),
+                                  );
+                                }
+                              },
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+
+                    // Detail panel (only on wide screens)
+                    if (!isNarrow && selectedLetter != null)
+                      LetterDetailPanel(letter: selectedLetter),
+                  ],
+                );
+              }
             ),
           ),
         ],

@@ -11,15 +11,11 @@ class LetterService {
   final _audit = AuditService();
 
   // ── Stream Letters ──────────────────────────────────────────────────────────
-  Stream<List<LetterModel>> getLetters({String? type, String? status}) {
-    Query q = _db.collection(AppConstants.colLetters)
-        .orderBy('createdAt', descending: true);
-
-    if (type   != null) q = q.where('type',   isEqualTo: type);
-    if (status != null) q = q.where('status', isEqualTo: status);
-
-    return q.snapshots().map(
-            (s) => s.docs.map(LetterModel.fromFirestore).toList());
+  Stream<List<LetterModel>> getLetters() {
+    return _db.collection(AppConstants.colLetters)
+        .orderBy('createdAt', descending: true)
+        .snapshots()
+        .map((s) => s.docs.map(LetterModel.fromFirestore).toList());
   }
 
   // ── Create Letter ───────────────────────────────────────────────────────────
@@ -33,6 +29,7 @@ class LetterService {
     required String toDept,
     required String createdBy,
     required String createdByName,
+    DateTime? dueDate,
   }) async {
     final id = _uuid.v4();
     final now = DateTime.now();
@@ -55,6 +52,7 @@ class LetterService {
       createdByName: createdByName,
       createdAt:      now,
       updatedAt:      now,
+      dueDate:        dueDate,
     );
 
     await _db.collection(AppConstants.colLetters).doc(id).set(model.toMap());

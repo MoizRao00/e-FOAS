@@ -1,4 +1,3 @@
-
 import 'package:fluent_ui/fluent_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -20,85 +19,111 @@ class FileCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final theme = FluentTheme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
     final status = _statusMeta(file.status);
+
+    final cardColor = isSelected 
+        ? (isDark ? const Color(0xFF1F3D4D) : const Color(0xFFEBF5FB))
+        : (isDark ? const Color(0xFF333333) : Colors.white);
 
     return GestureDetector(
       onTap: onTap,
       child: Container(
         margin: const EdgeInsets.only(bottom: 10),
         decoration: BoxDecoration(
-          color: isSelected ? const Color(0xFFEBF5FB) : Colors.white,
+          color: cardColor,
           borderRadius: BorderRadius.circular(10),
-          border: Border(
-            left: BorderSide(color: status.color, width: 4),
-            top:    BorderSide(color: isSelected ? const Color(0xFF2E86AB) : const Color(0xFFECF0F1)),
-            right:  BorderSide(color: isSelected ? const Color(0xFF2E86AB) : const Color(0xFFECF0F1)),
-            bottom: BorderSide(color: isSelected ? const Color(0xFF2E86AB) : const Color(0xFFECF0F1)),
-          ),
           boxShadow: [
             BoxShadow(
-              color: const Color(0x0A000000),
+              color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.05),
               blurRadius: 6,
               offset: const Offset(0, 2),
             ),
           ],
         ),
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Row(
-            children: [
-              // Icon
-              Container(
-                width: 42, height: 42,
-                decoration: BoxDecoration(
-                  color: status.color.withOpacity(0.1),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Icon(FluentIcons.document, color: status.color, size: 20),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(10),
+          child: Container(
+            decoration: BoxDecoration(
+              border: Border(
+                left: BorderSide(color: status.color, width: 6), // Thicker accent
+                top:    BorderSide(color: isSelected ? const Color(0xFF2E86AB) : (isDark ? const Color(0xFF444444) : const Color(0xFFECF0F1))),
+                right:  BorderSide(color: isSelected ? const Color(0xFF2E86AB) : (isDark ? const Color(0xFF444444) : const Color(0xFFECF0F1))),
+                bottom: BorderSide(color: isSelected ? const Color(0xFF2E86AB) : (isDark ? const Color(0xFF444444) : const Color(0xFFECF0F1))),
               ),
-              const SizedBox(width: 14),
-
-              // Info
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(children: [
-                      Expanded(
-                        child: Text(file.title,
-                            style: const TextStyle(
-                                fontWeight: FontWeight.w600, fontSize: 14),
-                            maxLines: 1, overflow: TextOverflow.ellipsis),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+              child: Row(
+                children: [
+                  // File Icon & ID
+                  Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      Container(
+                        width: 48, height: 48,
+                        decoration: BoxDecoration(
+                          color: status.color.withValues(alpha: 0.1),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Icon(FluentIcons.document, color: status.color, size: 24),
                       ),
-                      _Badge(label: status.label, color: status.color),
-                    ]),
-                    const SizedBox(height: 4),
-                    Row(children: [
-                      _Meta(icon: FluentIcons.folder,  text: file.category),
-                      const SizedBox(width: 12),
-                      _Meta(icon: FluentIcons.contact, text: file.createdByName),
-                      const SizedBox(width: 12),
-                      _Meta(icon: FluentIcons.calendar,
-                          text: DateFormat('dd MMM yyyy').format(file.createdAt)),
-                    ]),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
+                    ],
+                  ),
+                  const SizedBox(width: 16),
 
-              // Actions
-              Row(children: [
-                _ActionBtn(
-                  icon: FluentIcons.delete,
-                  color: const Color(0xFFE74C3C),
-                  tooltip: 'Delete',
-                  onPressed: () async {
-                    await ref.read(fileServiceProvider).deleteFile(file.id);
-                    ref.read(selectedFileProvider.notifier).state = null;
-                  },
-                ),
-              ]),
-            ],
+                  // File Info
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Text(file.id, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11, color: status.color, letterSpacing: 1)),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(file.title,
+                                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                                  maxLines: 1, overflow: TextOverflow.ellipsis),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 6),
+                        Row(
+                          children: [
+                            _Meta(icon: FluentIcons.folder,  text: file.category),
+                            const SizedBox(width: 14),
+                            _Meta(icon: FluentIcons.contact, text: file.createdByName),
+                            const SizedBox(width: 14),
+                            _Meta(icon: FluentIcons.calendar,
+                                text: DateFormat('dd MMM yyyy').format(file.createdAt)),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  // Status & Actions
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      _Badge(label: status.label, color: status.color),
+                      const SizedBox(width: 12),
+                      IconButton(
+                        icon: Icon(FluentIcons.delete, size: 16, 
+                            color: const Color(0xFFE74C3C).withValues(alpha: 0.8)),
+                        onPressed: () async {
+                          await ref.read(fileServiceProvider).deleteFile(file.id);
+                          ref.read(selectedFileProvider.notifier).state = null;
+                        },
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
           ),
         ),
       ),
@@ -129,7 +154,7 @@ class _Badge extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
     decoration: BoxDecoration(
-      color: color.withOpacity(0.12),
+      color: color.withValues(alpha: 0.12),
       borderRadius: BorderRadius.circular(20),
     ),
     child: Text(label, style: TextStyle(color: color, fontSize: 11, fontWeight: FontWeight.w600)),

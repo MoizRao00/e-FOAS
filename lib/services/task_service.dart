@@ -2,19 +2,21 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:uuid/uuid.dart';
 import '../core/constants/app_constants.dart';
 import '../models/task_model.dart';
+import 'audit_service.dart';
+import 'notification_service.dart';
 
 class TaskService {
   final _db   = FirebaseFirestore.instance;
   final _uuid = const Uuid();
+  final _audit = AuditService();
+  final _notifications = NotificationService();
 
-  Stream<List<TaskModel>> getTasks({String? status, String? priority}) {
-    Query q = _db
+  Stream<List<TaskModel>> getTasks() {
+    return _db
         .collection(AppConstants.colTasks)
-        .orderBy('createdAt', descending: true);
-    if (status   != null) q = q.where('status',   isEqualTo: status);
-    if (priority != null) q = q.where('priority', isEqualTo: priority);
-    return q.snapshots().map(
-            (s) => s.docs.map(TaskModel.fromFirestore).toList());
+        .orderBy('createdAt', descending: true)
+        .snapshots()
+        .map((s) => s.docs.map(TaskModel.fromFirestore).toList());
   }
 
   Future<TaskModel> createTask({
@@ -46,6 +48,25 @@ class TaskService {
       updatedAt:      now,
     );
     await _db.collection(AppConstants.colTasks).doc(id).set(model.toMap());
+
+    // Log audit
+    await _audit.log(
+      userId: createdBy,
+      userName: createdByName,
+      action: AuditAction.createTask,
+      targetId: id,
+      targetName: title,
+    );
+
+    // Send notification
+    await _notifications.send(
+      userId: assignedTo,
+      title: 'New Task Assigned',
+      body: '$createdByName assigned you a task: $title',
+      type: 'task',
+      targetId: id,
+    );
+
     return model;
   }
 

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/constants/app_constants.dart';
 import '../../providers/auth_provider.dart';
+import 'dialogs/forgot_password_dialog.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
@@ -17,6 +18,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   bool   _obscure     = true;
   bool   _loading     = false;
   String? _error;
+
+  void _openForgotPassword() {
+    showDialog(
+      context: context,
+      builder: (ctx) => const ForgotPasswordDialog(),
+    );
+  }
 
   @override
   void dispose() {
@@ -34,6 +42,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     try {
       await ref.read(authNotifierProvider.notifier)
           .signIn(_emailCtrl.text, _passwordCtrl.text);
+      
+      final authResult = ref.read(authNotifierProvider);
+      if (authResult.hasError) {
+        setState(() => _error = _parseError(authResult.error.toString()));
+      }
     } catch (e) {
       setState(() => _error = _parseError(e.toString()));
     } finally {
@@ -42,11 +55,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   }
 
   String _parseError(String e) {
-    if (e.contains('user-not-found'))   return 'No account found with this email.';
-    if (e.contains('wrong-password'))   return 'Incorrect password.';
-    if (e.contains('invalid-email'))    return 'Invalid email format.';
-    if (e.contains('too-many-requests'))return 'Too many attempts. Try again later.';
-    return 'Login failed. Check your credentials.';
+    final msg = e.toLowerCase();
+    if (msg.contains('user-not-found'))   return 'Email wrong';
+    if (msg.contains('wrong-password'))   return 'Wrong password';
+    if (msg.contains('invalid-credential')) return 'Email or password wrong';
+    if (msg.contains('invalid-email'))    return 'Email format wrong';
+    if (msg.contains('too-many-requests'))return 'Too many attempts. Try again later.';
+    return 'Credentials wrong';
   }
 
   @override
@@ -61,6 +76,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         error:        _error,
         onToggleObscure: () => setState(() => _obscure = !_obscure),
         onLogin:      _login,
+        onForgotPassword: _openForgotPassword,
       )),
     ]);
   }
@@ -91,10 +107,10 @@ class _BrandPanel extends StatelessWidget {
             ),
             child: const Icon(FluentIcons.document_set, size: 48, color: Color(0xFFFFFFFF)),
           ),
-          const SizedBox(height: 28),
+          const SizedBox(height: 10),
           const Text(AppConstants.appName,
               style: TextStyle(color: Color(0xFFFFFFFF), fontSize: 44,
-                  fontWeight: FontWeight.bold, letterSpacing: 5)),
+                  fontWeight: FontWeight.w900, letterSpacing: 2)),
           const SizedBox(height: 6),
           const Padding(
             padding: EdgeInsets.symmetric(horizontal: 32),
@@ -134,12 +150,13 @@ class _FormPanel extends StatelessWidget {
   final TextEditingController emailCtrl, passwordCtrl;
   final bool obscure, loading;
   final String? error;
-  final VoidCallback onToggleObscure, onLogin;
+  final VoidCallback onToggleObscure, onLogin, onForgotPassword;
 
   const _FormPanel({
     required this.emailCtrl, required this.passwordCtrl,
     required this.obscure, required this.loading,
-    required this.error, required this.onToggleObscure, required this.onLogin,
+    required this.error, required this.onToggleObscure, 
+    required this.onLogin, required this.onForgotPassword,
   });
 
   @override
@@ -165,7 +182,7 @@ class _FormPanel extends StatelessWidget {
                 fontSize: 28, fontWeight: FontWeight.bold, color: Color(0xFF1B4F72),
               )),
               const SizedBox(height: 4),
-              const Text('Sign in to your e-FOAS account',
+              const Text('Sign in to your e-FAS account',
                   style: TextStyle(fontSize: 13, color: Color(0xFF7F8C8D))),
               const SizedBox(height: 36),
 
@@ -174,7 +191,8 @@ class _FormPanel extends StatelessWidget {
               const SizedBox(height: 6),
               TextBox(
                 controller: emailCtrl,
-                placeholder: 'you@punjab.gov.pk',
+                placeholder: 'you@office.com.pk',
+                style: TextStyle(fontSize: 12),
                 keyboardType: TextInputType.emailAddress,
                 prefix: const Padding(
                   padding: EdgeInsets.only(left: 8),
@@ -184,11 +202,12 @@ class _FormPanel extends StatelessWidget {
               const SizedBox(height: 18),
 
               // Password
-              _label('Password'),
+              _label('Password', ),
               const SizedBox(height: 6),
               TextBox(
                 controller: passwordCtrl,
                 placeholder: 'Enter your password',
+                style: TextStyle(fontSize: 12),
                 obscureText: obscure,
                 prefix: const Padding(
                   padding: EdgeInsets.only(left: 8),
@@ -233,14 +252,14 @@ class _FormPanel extends StatelessWidget {
                   child: loading
                       ? const SizedBox(width: 20, height: 20, child: ProgressRing(strokeWidth: 2))
                       : const Text('Sign In',
-                      style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600,
+                      style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600,letterSpacing: 1,
                           color: Color(0xFFFFFFFF))),
                 ),
               ),
               const SizedBox(height: 12),
               Center(
                 child: HyperlinkButton(
-                  onPressed: () {},
+                  onPressed: onForgotPassword,
                   child: const Text('Forgot Password?', style: TextStyle(fontSize: 12)),
                 ),
               ),
@@ -248,7 +267,7 @@ class _FormPanel extends StatelessWidget {
               const Divider(),
               const SizedBox(height: 14),
               const Center(
-                child: Text('© 2025 Punjab Information Technology Board',
+                child: Text('© 2025 E-filing Automation System',
                     style: TextStyle(fontSize: 11, color: Color(0xFF95A5A6))),
               ),
             ],

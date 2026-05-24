@@ -1,7 +1,6 @@
 import 'package:fluent_ui/fluent_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
-import 'package:qr_flutter/qr_flutter.dart';
 
 import '../../../core/constants/app_constants.dart';
 import '../../../models/file_model.dart';
@@ -51,7 +50,7 @@ class FileDetailPanel extends ConsumerWidget {
               const Icon(FluentIcons.document, color: Colors.white, size: 16),
               const SizedBox(width: 8),
               const Expanded(
-                child: Text('File Details',
+                child: Text('Physical File Ledger',
                     style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
               ),
               IconButton(
@@ -68,42 +67,39 @@ class FileDetailPanel extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // QR Code
-                  Center(
-                    child: Column(children: [
-                      Container(
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          border: Border.all(color: const Color(0xFFECF0F1), width: 2),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: QrImageView(
-                          data: file.qrData,
-                          version: QrVersions.auto,
-                          size: 140,
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      const Text('Scan to verify document',
-                          style: TextStyle(fontSize: 11, color: Color(0xFF95A5A6))),
-                    ]),
+                  // File Number Highlight
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF8F9FA),
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: const Color(0xFF1B4F72), width: 1),
+                    ),
+                    child: Column(
+                      children: [
+                        const Text('FILE NUMBER', 
+                            style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFF7F8C8D))),
+                        const SizedBox(height: 4),
+                        Text(file.id, 
+                            style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: Color(0xFF1B4F72), letterSpacing: 2)),
+                      ],
+                    ),
                   ),
                   const SizedBox(height: 20),
-                  const Divider(),
-                  const SizedBox(height: 12),
 
                   // File info
                   _InfoRow(label: 'Title',       value: file.title),
                   _InfoRow(label: 'Category',    value: file.category),
-                  _InfoRow(label: 'Department',  value: file.department),
+                  _InfoRow(label: 'Origin',      value: file.department),
                   _InfoRow(label: 'Created By',  value: file.createdByName),
-                  _InfoRow(label: 'Assigned To', value: file.assignedToName ?? 'Unassigned'),
-                  _InfoRow(label: 'Created',
-                      value: DateFormat('dd MMM yyyy – HH:mm').format(file.createdAt)),
+                  _InfoRow(label: 'Current Custodian', value: file.assignedToName ?? 'Not Dispatched'),
+                  _InfoRow(label: 'Registered',
+                      value: DateFormat('dd MMM yyyy').format(file.createdAt)),
 
                   if (file.description.isNotEmpty) ...[
                     const SizedBox(height: 12),
-                    const Text('Description',
+                    const Text('Summary / Content',
                         style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600,
                             color: Color(0xFF7F8C8D))),
                     const SizedBox(height: 4),
@@ -118,7 +114,7 @@ class FileDetailPanel extends ConsumerWidget {
                   // Actions
                   Row(
                     children: [
-                      const Text('Actions',
+                      const Text('Ledger Actions',
                           style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600,
                               color: Color(0xFF7F8C8D))),
                       const Spacer(),
@@ -129,7 +125,7 @@ class FileDetailPanel extends ConsumerWidget {
                           children: [
                             Icon(FluentIcons.forward, size: 12),
                             SizedBox(width: 6),
-                            Text('Forward', style: TextStyle(fontSize: 12)),
+                            Text('Forward File', style: TextStyle(fontSize: 12)),
                           ],
                         ),
                       ),
@@ -138,7 +134,7 @@ class FileDetailPanel extends ConsumerWidget {
                   const SizedBox(height: 10),
                   Wrap(spacing: 8, runSpacing: 8, children: [
                     _StatusButton(
-                      label: 'In Progress', color: const Color(0xFF2E86AB),
+                      label: 'In Process', color: const Color(0xFF2E86AB),
                       onPressed: () => ref.read(fileServiceProvider)
                           .updateStatus(
                             id: file.id, 
@@ -149,7 +145,7 @@ class FileDetailPanel extends ConsumerWidget {
                           ),
                     ),
                     _StatusButton(
-                      label: 'Complete', color: const Color(0xFF27AE60),
+                      label: 'Completed/Filed', color: const Color(0xFF27AE60),
                       onPressed: () => ref.read(fileServiceProvider)
                           .updateStatus(
                             id: file.id, 
@@ -166,12 +162,12 @@ class FileDetailPanel extends ConsumerWidget {
                   const SizedBox(height: 12),
 
                   // History
-                  const Text('Movement History',
+                  const Text('File Movement History',
                       style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600,
                           color: Color(0xFF7F8C8D))),
                   const SizedBox(height: 8),
                   if (file.movements.isEmpty)
-                    const Text('No movement history recorded.',
+                    const Text('Physical file has not been moved yet.',
                         style: TextStyle(fontSize: 11, color: Color(0xFF95A5A6)))
                   else
                     ...file.movements.reversed.map((m) => Padding(
@@ -188,39 +184,20 @@ class FileDetailPanel extends ConsumerWidget {
                           children: [
                             Row(
                               children: [
-                                Text(m.fromUser, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 11)),
-                                const Icon(FluentIcons.chevron_right, size: 8),
-                                Text(m.toUser, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 11)),
-                                const Spacer(),
-                                Text(DateFormat('dd MMM').format(m.timestamp), style: const TextStyle(fontSize: 10, color: Color(0xFF95A5A6))),
+                                Expanded(child: Text('${m.fromUser} → ${m.toUser}', 
+                                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 11))),
+                                Text(DateFormat('dd MMM, HH:mm').format(m.timestamp), 
+                                    style: const TextStyle(fontSize: 10, color: Color(0xFF95A5A6))),
                               ],
                             ),
                             if (m.remarks.isNotEmpty) ...[
                               const SizedBox(height: 4),
-                              Text(m.remarks, style: const TextStyle(fontSize: 11, fontStyle: FontStyle.italic)),
+                              Text('Remarks: ${m.remarks}', style: const TextStyle(fontSize: 11, fontStyle: FontStyle.italic)),
                             ],
                           ],
                         ),
                       ),
                     )),
-
-                  if (file.fileUrl != null) ...[
-                    const SizedBox(height: 16),
-                    SizedBox(
-                      width: double.infinity,
-                      child: Button(
-                        onPressed: () {},
-                        child: const Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(FluentIcons.download, size: 14),
-                            SizedBox(width: 6),
-                            Text('Download Attachment'),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ],
                 ],
               ),
             ),

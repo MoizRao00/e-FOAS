@@ -2,10 +2,12 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:uuid/uuid.dart';
 import '../core/constants/app_constants.dart';
 import '../models/meeting_model.dart';
+import 'audit_service.dart';
 
 class MeetingService {
   final _db   = FirebaseFirestore.instance;
   final _uuid = const Uuid();
+  final _audit = AuditService();
 
   Stream<List<MeetingModel>> getMeetings({String? status}) {
     Query q = _db
@@ -41,6 +43,16 @@ class MeetingService {
       createdAt:     now,
     );
     await _db.collection(AppConstants.colMeetings).doc(id).set(model.toMap());
+
+    // Log audit
+    await _audit.log(
+      userId: createdBy,
+      userName: createdByName,
+      action: AuditAction.createMeeting,
+      targetId: id,
+      targetName: title,
+    );
+
     return model;
   }
 

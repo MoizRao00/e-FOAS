@@ -16,10 +16,13 @@ final fileFilterProvider = StateProvider<FileFilter>((_) => const FileFilter());
 // Files stream (reacts to filter changes)
 final filesProvider = StreamProvider<List<FileModel>>((ref) {
   final filter = ref.watch(fileFilterProvider);
-  return ref.watch(fileServiceProvider).getFiles(
-    status:   filter.status,
-    category: filter.category,
-  );
+  return ref.watch(fileServiceProvider).getFiles().map((list) {
+    return list.where((f) {
+      final matchStatus = filter.status == null || f.status == filter.status;
+      final matchCategory = filter.category == null || f.category == filter.category;
+      return matchStatus && matchCategory;
+    }).toList();
+  });
 });
 
 // Selected file for detail panel

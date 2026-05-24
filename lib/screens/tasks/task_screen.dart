@@ -91,54 +91,75 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
 
           // Body
           Expanded(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: tasksAsync.when(
-                    loading: () => const Center(child: ProgressRing()),
-                    error: (e, _) => Center(child: Text('Error: $e')),
-                    data: (tasks) {
-                      final filtered = tasks
-                          .where((t) =>
-                      _searchQuery.isEmpty ||
-                          t.title.toLowerCase().contains(_searchQuery) ||
-                          t.assignedToName.toLowerCase().contains(_searchQuery))
-                          .toList();
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final isNarrow = constraints.maxWidth < 1000;
 
-                      if (filtered.isEmpty) {
-                        return const Center(
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(FluentIcons.task_list, size: 56,
-                                  color: Color(0xFFBDC3C7)),
-                              SizedBox(height: 12),
-                              Text('No tasks found',
-                                  style: TextStyle(
-                                      color: Color(0xFF95A5A6), fontSize: 15)),
-                            ],
-                          ),
-                        );
-                      }
+                return Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: tasksAsync.when(
+                        loading: () => const Center(child: ProgressRing()),
+                        error: (e, _) => Center(child: Text('Error: $e')),
+                        data: (tasks) {
+                          final filtered = tasks
+                              .where((t) =>
+                          _searchQuery.isEmpty ||
+                              t.title.toLowerCase().contains(_searchQuery) ||
+                              t.assignedToName.toLowerCase().contains(_searchQuery))
+                              .toList();
 
-                      return ListView.builder(
-                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                        itemCount: filtered.length,
-                        itemBuilder: (_, i) => TaskCard(
-                          task: filtered[i],
-                          isSelected: selectedTask?.id == filtered[i].id,
-                          onTap: () => ref
-                              .read(selectedTaskProvider.notifier)
-                              .state = filtered[i],
-                        ),
-                      );
-                    },
-                  ),
-                ),
-                if (selectedTask != null)
-                  TaskDetailPanel(task: selectedTask),
-              ],
+                          if (filtered.isEmpty) {
+                            return const Center(
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Icon(FluentIcons.task_list, size: 56,
+                                      color: Color(0xFFBDC3C7)),
+                                  SizedBox(height: 12),
+                                  Text('No tasks found',
+                                      style: TextStyle(
+                                          color: Color(0xFF95A5A6), fontSize: 15)),
+                                ],
+                              ),
+                            );
+                          }
+
+                          return ListView.builder(
+                            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                            itemCount: filtered.length,
+                            itemBuilder: (_, i) => TaskCard(
+                              task: filtered[i],
+                              isSelected: !isNarrow && selectedTask?.id == filtered[i].id,
+                              onTap: () {
+                                ref.read(selectedTaskProvider.notifier).state = filtered[i];
+                                if (isNarrow) {
+                                  showDialog(
+                                    context: context,
+                                    builder: (_) => ContentDialog(
+                                      constraints: const BoxConstraints(maxWidth: 400),
+                                      content: TaskDetailPanel(task: filtered[i]),
+                                      actions: [
+                                        Button(
+                                          child: const Text('Close'),
+                                          onPressed: () => Navigator.pop(context),
+                                        ),
+                                      ],
+                                    ),
+                                  );
+                                }
+                              },
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                    if (!isNarrow && selectedTask != null)
+                      TaskDetailPanel(task: selectedTask),
+                  ],
+                );
+              }
             ),
           ),
         ],

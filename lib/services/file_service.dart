@@ -1,29 +1,26 @@
-import 'dart:io';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_storage/firebase_storage.dart';
 import 'package:uuid/uuid.dart';
 import '../core/constants/app_constants.dart';
 import '../models/file_model.dart';
 import 'audit_service.dart';
+import 'notification_service.dart';
 
 class FileService {
   final _db      = FirebaseFirestore.instance;
-  final _storage = FirebaseStorage.instance;
   final _uuid    = const Uuid();
   final _audit   = AuditService();
+  final _notifications = NotificationService();
 
   // ── Stream all files ────────────────────────────────────────────────────────
-  Stream<List<FileModel>> getFiles({String? status, String? category}) {
-    Query q = _db
+  Stream<List<FileModel>> getFiles() {
+    return _db
         .collection(AppConstants.colFiles)
-        .orderBy('createdAt', descending: true);
-    if (status   != null) q = q.where('status',   isEqualTo: status);
-    if (category != null) q = q.where('category', isEqualTo: category);
-    return q.snapshots().map(
-            (s) => s.docs.map(FileModel.fromFirestore).toList());
+        .orderBy('createdAt', descending: true)
+        .snapshots()
+        .map((s) => s.docs.map(FileModel.fromFirestore).toList());
   }
 
-  // ── Create file ─────────────────────────────────────────────────────────────
+  // ── Create file (Physical Tracking with Sequential ID) ─────────────────────
   Future<FileModel> createFile({
     required String title,
     required String category,
@@ -33,22 +30,25 @@ class FileService {
     required String createdByName,
     String? assignedTo,
     String? assignedToName,
-    String? localFilePath,
   }) async {
-    final id = _uuid.v4();
-    String? fileUrl;
-
-    if (localFilePath != null) {
-      final file     = File(localFilePath);
-      final fileName = localFilePath.split('\\').last;
-      final ref      = _storage.ref('files/$id/$fileName');
-      await ref.putFile(file);
-      fileUrl = await ref.getDownloadURL();
+    final counterRef = _db.collection(AppConstants.colCounters).doc('file_counter');
+    
+    // Stable sequential ID logic for Windows
+    final snapshot = await counterRef.get();
+    int nextCount = 1;
+    
+    if (snapshot.exists) {
+      nextCount = (snapshot.data()?['current'] ?? 0) + 1;
     }
+    
+    // Update the counter in background
+    await counterRef.set({'current': nextCount});
+    
+    final String sequentialId = nextCount.toString().padLeft(4, '0');
 
-    final now   = DateTime.now();
+    final now = DateTime.now();
     final model = FileModel(
-      id:             id,
+      id:             sequentialId,
       title:          title,
       category:       category,
       description:    description,
@@ -58,20 +58,17 @@ class FileService {
       createdByName:  createdByName,
       assignedTo:     assignedTo,
       assignedToName: assignedToName,
-      fileUrl:        fileUrl,
-      qrData:         'efoas://file/$id',
       createdAt:      now,
       updatedAt:      now,
     );
 
-    await _db.collection(AppConstants.colFiles).doc(id).set(model.toMap());
+    await _db.collection(AppConstants.colFiles).doc(sequentialId).set(model.toMap());
     
-    // Log audit
     await _audit.log(
       userId: createdBy,
       userName: createdByName,
       action: AuditAction.createFile,
-      targetId: id,
+      targetId: sequentialId,
       targetName: title,
     );
 
@@ -134,6 +131,14 @@ class FileService {
       action: AuditAction.updateFileStatus,
       targetId: fileId,
       targetName: 'forwarded to $toUserName',
+    );
+
+    await _notifications.send(
+      userId: toUser,
+      title: 'New File Received',
+      body: '$fromUserName forwarded a file: $remarks',
+      type: 'file',
+      targetId: fileId,
     );
   }
 

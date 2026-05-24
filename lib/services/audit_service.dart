@@ -52,11 +52,17 @@ class AuditService {
     });
   }
 
-  Stream<List<Map<String, dynamic>>> getRecentLogs({int limit = 10}) {
-    return _db.collection(AppConstants.colAudit)
-        .orderBy('timestamp', descending: true)
-        .limit(limit)
+  Stream<List<Map<String, dynamic>>> getRecentLogs({int limit = 10, String? userId}) {
+    Query q = _db.collection(AppConstants.colAudit);
+    
+    if (userId != null) {
+      q = q.where('userId', isEqualTo: userId);
+    }
+    
+    q = q.orderBy('timestamp', descending: true);
+
+    return q.limit(limit)
         .snapshots()
-        .map((s) => s.docs.map((d) => d.data()).toList());
+        .map((s) => s.docs.map((d) => d.data() as Map<String, dynamic>).toList());
   }
 }

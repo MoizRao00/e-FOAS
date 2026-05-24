@@ -20,8 +20,8 @@ class PdfGenerator {
               level: 0,
               child: pw.Column(
                 children: [
-                  pw.Text('GOVERNMENT OF THE PUNJAB', style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 16)),
-                  pw.Text('e-Filing & Office Automation System (e-FOAS)', style: pw.TextStyle(fontSize: 12)),
+                  pw.Text('E-FILING AUTOMATION SYSTEM', style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 16)),
+                  pw.Text('Private Digital Office', style: pw.TextStyle(fontSize: 12)),
                   pw.SizedBox(height: 10),
                   pw.Divider(),
                 ],

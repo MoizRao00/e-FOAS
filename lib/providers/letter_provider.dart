@@ -35,10 +35,13 @@ StateProvider<LetterFilter>((_) => const LetterFilter());
 
 final lettersProvider = StreamProvider.autoDispose<List<LetterModel>>((ref) {
   final filter = ref.watch(letterFilterProvider);
-  return ref.watch(letterServiceProvider).getLetters(
-    type:   filter.type,
-    status: filter.status,
-  );
+  return ref.watch(letterServiceProvider).getLetters().map((list) {
+    return list.where((l) {
+      final matchType = filter.type == null || l.type == filter.type;
+      final matchStatus = filter.status == null || l.status == filter.status;
+      return matchType && matchStatus;
+    }).toList();
+  });
 });
 
 // Store only the ID to keep the selection in sync with the data stream

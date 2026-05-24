@@ -8,16 +8,15 @@ final authServiceProvider = Provider<AuthService>((ref) => AuthService());
 final authStateProvider = StreamProvider<User?>((ref) =>
 ref.watch(authServiceProvider).authStateChanges);
 
-final currentUserProvider = FutureProvider<UserModel?>((ref) async {
-  final auth = ref.watch(authStateProvider);
-  return auth.when(
-    data: (user) async {
-      if (user == null) return null;
-      return ref.read(authServiceProvider).getUserData(user.uid);
-    },
-    loading: () => null,
-    error: (_, __) => null,
-  );
+final currentUserProvider = StreamProvider<UserModel?>((ref) {
+  final authAsync = ref.watch(authStateProvider);
+  
+  final user = authAsync.valueOrNull;
+  if (user == null) {
+    return Stream.value(null);
+  }
+  
+  return ref.watch(authServiceProvider).streamUserData(user.uid);
 });
 
 // ── Auth Notifier ──────────────────────────────────────────────────────────────

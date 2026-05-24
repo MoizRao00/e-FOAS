@@ -39,46 +39,67 @@ class MeetingsScreen extends ConsumerWidget {
           ],
         ),
       ),
-      content: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-            child: meetingsAsync.when(
-              loading: () => const Center(child: ProgressRing()),
-              error: (e, _) => Center(child: Text('Error: $e')),
-              data: (meetings) {
-                if (meetings.isEmpty) {
-                  return const Center(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(FluentIcons.calendar, size: 56,
-                            color: Color(0xFFBDC3C7)),
-                        SizedBox(height: 12),
-                        Text('No meetings scheduled',
-                            style: TextStyle(
-                                color: Color(0xFF95A5A6), fontSize: 15)),
-                      ],
-                    ),
-                  );
-                }
-                return ListView.builder(
-                  padding: const EdgeInsets.all(16),
-                  itemCount: meetings.length,
-                  itemBuilder: (_, i) => MeetingCard(
-                    meeting: meetings[i],
-                    isSelected: selectedMeeting?.id == meetings[i].id,
-                    onTap: () => ref
-                        .read(selectedMeetingProvider.notifier)
-                        .state = meetings[i],
-                  ),
-                );
-              },
-            ),
-          ),
-          if (selectedMeeting != null)
-            MeetingDetailPanel(meeting: selectedMeeting),
-        ],
+      content: LayoutBuilder(
+        builder: (context, constraints) {
+          final isNarrow = constraints.maxWidth < 1000;
+
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: meetingsAsync.when(
+                  loading: () => const Center(child: ProgressRing()),
+                  error: (e, _) => Center(child: Text('Error: $e')),
+                  data: (meetings) {
+                    if (meetings.isEmpty) {
+                      return const Center(
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(FluentIcons.calendar, size: 56,
+                                color: Color(0xFFBDC3C7)),
+                            SizedBox(height: 12),
+                            Text('No meetings scheduled',
+                                style: TextStyle(
+                                    color: Color(0xFF95A5A6), fontSize: 15)),
+                          ],
+                        ),
+                      );
+                    }
+                    return ListView.builder(
+                      padding: const EdgeInsets.all(16),
+                      itemCount: meetings.length,
+                      itemBuilder: (_, i) => MeetingCard(
+                        meeting: meetings[i],
+                        isSelected: !isNarrow && selectedMeeting?.id == meetings[i].id,
+                        onTap: () {
+                          ref.read(selectedMeetingProvider.notifier).state = meetings[i];
+                          if (isNarrow) {
+                            showDialog(
+                              context: context,
+                              builder: (_) => ContentDialog(
+                                constraints: const BoxConstraints(maxWidth: 400),
+                                content: MeetingDetailPanel(meeting: meetings[i]),
+                                actions: [
+                                  Button(
+                                    child: const Text('Close'),
+                                    onPressed: () => Navigator.pop(context),
+                                  ),
+                                ],
+                              ),
+                            );
+                          }
+                        },
+                      ),
+                    );
+                  },
+                ),
+              ),
+              if (!isNarrow && selectedMeeting != null)
+                MeetingDetailPanel(meeting: selectedMeeting),
+            ],
+          );
+        }
       ),
     );
   }

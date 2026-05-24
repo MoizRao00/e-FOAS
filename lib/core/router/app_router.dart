@@ -8,6 +8,9 @@ import '../../screens/letters/letter_screen.dart';
 import '../../screens/meetings/meeting_screen.dart';
 import '../../screens/shell/app_shell.dart';
 import '../../screens/tasks/task_screen.dart';
+import '../../screens/admin/admin_screen.dart';
+import '../../screens/admin/audit_logs_screen.dart';
+import '../../screens/settings/settings_screen.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
   final authState = ref.watch(authStateProvider);
@@ -36,6 +39,9 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(path: '/letters', builder: (_, __) => const LettersScreen()),
           GoRoute(path: '/tasks',    builder: (_, __) => const TasksScreen()),
           GoRoute(path: '/meetings', builder: (_, __) => const MeetingsScreen()),
+          GoRoute(path: '/admin',    builder: (_, __) => const AdminScreen()),
+          GoRoute(path: '/audit',    builder: (_, __) => const AuditLogsScreen()),
+          GoRoute(path: '/settings', builder: (_, __) => const SettingsScreen()),
         ],
       ),
     ],

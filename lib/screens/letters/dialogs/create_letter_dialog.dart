@@ -2,6 +2,7 @@
 import 'package:fluent_ui/fluent_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../models/user_model.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../providers/letter_provider.dart';
 
@@ -16,8 +17,9 @@ class CreateLetterDialog extends ConsumerStatefulWidget {
 class _CreateLetterDialogState extends ConsumerState<CreateLetterDialog> {
   final _subjectCtrl = TextEditingController();
   final _bodyCtrl    = TextEditingController();
-  final _toNameCtrl  = TextEditingController();
-  final _toDeptCtrl  = TextEditingController();
+  
+  UserModel? _selectedRecipient;
+  DateTime   _dueDate = DateTime.now().add(const Duration(days: 7));
 
   String  _type    = 'inward';
   bool    _loading = false;
@@ -27,17 +29,23 @@ class _CreateLetterDialogState extends ConsumerState<CreateLetterDialog> {
   void dispose() {
     _subjectCtrl.dispose();
     _bodyCtrl.dispose();
-    _toNameCtrl.dispose();
-    _toDeptCtrl.dispose();
     super.dispose();
   }
 
   Future<void> _submit() async {
     final user = ref.read(currentUserProvider).valueOrNull;
-    if (user == null) return;
+    if (user == null) {
+      setState(() => _error = 'User session not found. Please wait for sync or re-login.');
+      return;
+    }
 
     if (_subjectCtrl.text.trim().isEmpty) {
       setState(() => _error = 'Subject is required.');
+      return;
+    }
+
+    if (_selectedRecipient == null) {
+      setState(() => _error = 'Please select a recipient.');
       return;
     }
 
@@ -50,10 +58,11 @@ class _CreateLetterDialogState extends ConsumerState<CreateLetterDialog> {
         type:          _type,
         fromName:      user.name,
         fromDept:      user.department,
-        toName:        _toNameCtrl.text.trim().isEmpty ? 'Addressee' : _toNameCtrl.text.trim(),
-        toDept:        _toDeptCtrl.text.trim().isEmpty ? 'Department' : _toDeptCtrl.text.trim(),
+        toName:        _selectedRecipient!.name,
+        toDept:        _selectedRecipient!.department,
         createdBy:     user.uid,
         createdByName: user.name,
+        dueDate:       _dueDate,
       );
       if (mounted) Navigator.of(context).pop();
     } catch (e) {
@@ -65,6 +74,8 @@ class _CreateLetterDialogState extends ConsumerState<CreateLetterDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final usersAsync = ref.watch(allUsersProvider);
+
     return ContentDialog(
       title: const Text('Create New Letter'),
       constraints: const BoxConstraints(maxWidth: 520),
@@ -96,21 +107,30 @@ class _CreateLetterDialogState extends ConsumerState<CreateLetterDialog> {
             const SizedBox(height: 14),
 
             // To fields
-            _label('To (Recipient)'),
+            _label('To (Recipient Officer) *'),
             const SizedBox(height: 6),
-            Row(children: [
-              Expanded(
-                child: TextBox(
-                    controller: _toNameCtrl,
-                    placeholder: 'Recipient name'),
+            usersAsync.when(
+              data: (users) => ComboBox<UserModel>(
+                placeholder: const Text('Select recipient...'),
+                isExpanded: true,
+                value: _selectedRecipient,
+                items: users.map((u) => ComboBoxItem(
+                  value: u,
+                  child: Text('${u.name} (${u.department})'),
+                )).toList(),
+                onChanged: (v) => setState(() => _selectedRecipient = v),
               ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: TextBox(
-                    controller: _toDeptCtrl,
-                    placeholder: 'Department'),
-              ),
-            ]),
+              loading: () => const ProgressBar(),
+              error: (e, _) => Text('Error loading users: $e'),
+            ),
+            const SizedBox(height: 14),
+
+            _label('Action Due Date'),
+            const SizedBox(height: 6),
+            DatePicker(
+              selected: _dueDate,
+              onChanged: (v) => setState(() => _dueDate = v),
+            ),
             const SizedBox(height: 14),
 
             // Body

@@ -67,4 +67,9 @@ class TaskModel {
 
   bool get isOverdue =>
       status != 'completed' && dueDate.isBefore(DateTime.now());
+
+  String get effectiveStatus {
+    if (status == 'completed') return 'completed';
+    return isOverdue ? 'expired' : status;
+  }
 }

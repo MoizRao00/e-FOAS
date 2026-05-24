@@ -15,8 +15,13 @@ StateProvider<TaskFilter>((_) => const TaskFilter());
 
 final tasksProvider = StreamProvider<List<TaskModel>>((ref) {
   final f = ref.watch(taskFilterProvider);
-  return ref.watch(taskServiceProvider).getTasks(
-      status: f.status, priority: f.priority);
+  return ref.watch(taskServiceProvider).getTasks().map((list) {
+    return list.where((t) {
+      final matchStatus = f.status == null || t.status == f.status;
+      final matchPriority = f.priority == null || t.priority == f.priority;
+      return matchStatus && matchPriority;
+    }).toList();
+  });
 });
 
 final selectedTaskProvider = StateProvider<TaskModel?>((_) => null);

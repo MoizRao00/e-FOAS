@@ -46,8 +46,13 @@ class _CreateFileDialogState extends ConsumerState<CreateFileDialog> {
   }
 
   Future<void> _submit() async {
-    final user = ref.read(currentUserProvider).valueOrNull;
-    if (user == null) return;
+    final user = ref.read(currentUserProvider).valueOrNull; 
+    
+    if (user == null) {
+      print('DEBUG: User is null in _submit');
+      setState(() => _error = 'User session not found. Please wait for sync or re-login.');
+      return;
+    }
 
     if (_titleCtrl.text.trim().isEmpty) {
       setState(() => _error = 'Title is required.');
@@ -57,6 +62,7 @@ class _CreateFileDialogState extends ConsumerState<CreateFileDialog> {
     setState(() { _loading = true; _error = null; });
 
     try {
+      print('DEBUG: Creating physical file entry: ${_titleCtrl.text}');
       await ref.read(fileServiceProvider).createFile(
         title:         _titleCtrl.text.trim(),
         category:      _category,
@@ -64,11 +70,13 @@ class _CreateFileDialogState extends ConsumerState<CreateFileDialog> {
         department:    _department.isEmpty ? user.department : _department,
         createdBy:     user.uid,
         createdByName: user.name,
-        localFilePath: _filePath,
       );
+      print('DEBUG: File entry created successfully');
       if (mounted) Navigator.of(context).pop();
-    } catch (e) {
-      setState(() => _error = 'Failed to create file: $e');
+    } catch (e, stack) {
+      print('DEBUG: Error creating file: $e');
+      print('DEBUG: StackTrace: $stack');
+      setState(() => _error = 'Failed: $e');
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -79,13 +87,19 @@ class _CreateFileDialogState extends ConsumerState<CreateFileDialog> {
     final user = ref.watch(currentUserProvider).valueOrNull;
 
     return ContentDialog(
-      title: const Text('Create New File'),
+      title: const Text('Register New Physical File'),
       constraints: const BoxConstraints(maxWidth: 500),
       content: SingleChildScrollView(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
+            const InfoBar(
+              title: Text('Physical Tracking'),
+              content: Text('This will generate a unique File Number. Use this number to label the physical file folder.'),
+              severity: InfoBarSeverity.info,
+            ),
+            const SizedBox(height: 16),
             _label('File Title *'),
             const SizedBox(height: 6),
             TextBox(
@@ -106,7 +120,7 @@ class _CreateFileDialogState extends ConsumerState<CreateFileDialog> {
             ),
             const SizedBox(height: 14),
 
-            _label('Department'),
+            _label('Originating Department'),
             const SizedBox(height: 6),
             TextBox(
               placeholder: user?.department ?? 'Department name',
@@ -114,25 +128,12 @@ class _CreateFileDialogState extends ConsumerState<CreateFileDialog> {
             ),
             const SizedBox(height: 14),
 
-            _label('Description'),
+            _label('File Description / Purpose'),
             const SizedBox(height: 6),
             TextBox(
               controller: _descCtrl,
-              placeholder: 'Brief description...',
-              maxLines: 3,
-            ),
-            const SizedBox(height: 14),
-
-            _label('Attachment (optional)'),
-            const SizedBox(height: 6),
-            Button(
-              onPressed: _pickFile,
-              child: Row(mainAxisSize: MainAxisSize.min, children: [
-                const Icon(FluentIcons.attach, size: 14),
-                const SizedBox(width: 6),
-                Text(_fileName ?? 'Choose File',
-                    style: const TextStyle(fontSize: 12)),
-              ]),
+              placeholder: 'Briefly describe the contents of the physical folder...',
+              maxLines: 4,
             ),
 
             if (_error != null) ...[
@@ -159,7 +160,7 @@ class _CreateFileDialogState extends ConsumerState<CreateFileDialog> {
               ? const SizedBox(
               width: 16, height: 16,
               child: ProgressRing(strokeWidth: 2))
-              : const Text('Create File',
+              : const Text('Register File',
               style: TextStyle(color: Colors.white)),
         ),
       ],

@@ -15,6 +15,7 @@ class LetterModel {
   final String  createdByName;
   final DateTime createdAt;
   final DateTime updatedAt;
+  final DateTime? dueDate;
 
   const LetterModel({
     required this.id,
@@ -31,6 +32,7 @@ class LetterModel {
     required this.createdByName,
     required this.createdAt,
     required this.updatedAt,
+    this.dueDate,
   });
 
   factory LetterModel.fromFirestore(DocumentSnapshot doc) {
@@ -50,6 +52,7 @@ class LetterModel {
       createdByName: d['createdByName'] ?? '',
       createdAt: (d['createdAt'] as Timestamp).toDate(),
       updatedAt: (d['updatedAt'] as Timestamp).toDate(),
+      dueDate: d['dueDate'] != null ? (d['dueDate'] as Timestamp).toDate() : null,
     );
   }
 
@@ -67,5 +70,14 @@ class LetterModel {
     'createdByName': createdByName,
     'createdAt':     Timestamp.fromDate(createdAt),
     'updatedAt':     Timestamp.fromDate(updatedAt),
+    'dueDate':       dueDate != null ? Timestamp.fromDate(dueDate!) : null,
   };
+
+  bool get isExpired =>
+      status != 'completed' && dueDate != null && dueDate!.isBefore(DateTime.now());
+
+  String get effectiveStatus {
+    if (status == 'completed') return 'completed';
+    return isExpired ? 'expired' : status;
+  }
 }

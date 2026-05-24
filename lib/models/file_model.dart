@@ -48,7 +48,6 @@ class FileModel {
   final String? assignedTo;
   final String? assignedToName;
   final String? fileUrl;
-  final String  qrData;
   final DateTime createdAt;
   final DateTime updatedAt;
   final List<FileMovement> movements;
@@ -62,7 +61,6 @@ class FileModel {
     required this.status,
     required this.createdBy,
     required this.createdByName,
-    required this.qrData,
     required this.createdAt,
     required this.updatedAt,
     this.assignedTo,
@@ -85,7 +83,6 @@ class FileModel {
       assignedTo:     d['assignedTo'],
       assignedToName: d['assignedToName'],
       fileUrl:        d['fileUrl'],
-      qrData:         d['qrData']         ?? '',
       createdAt: (d['createdAt'] as Timestamp).toDate(),
       updatedAt: (d['updatedAt'] as Timestamp).toDate(),
       movements: (d['movements'] as List? ?? [])
@@ -105,7 +102,6 @@ class FileModel {
     'assignedTo':     assignedTo,
     'assignedToName': assignedToName,
     'fileUrl':        fileUrl,
-    'qrData':         qrData,
     'createdAt':      Timestamp.fromDate(createdAt),
     'updatedAt':      Timestamp.fromDate(updatedAt),
     'movements':      movements.map((m) => m.toMap()).toList(),

@@ -52,7 +52,7 @@ class _FilesScreenState extends ConsumerState<FilesScreen> {
           mainAxisAlignment: MainAxisAlignment.end,
           primaryItems: [
             CommandBarButton(
-              icon: const Icon(FluentIcons.add),
+              icon: const Icon(FluentIcons.add, size: 16),
               label: const Text('New File'),
               onPressed: _openCreateDialog,
             ),
@@ -61,7 +61,7 @@ class _FilesScreenState extends ConsumerState<FilesScreen> {
       ),
       content: Column(
         children: [
-          // ── Toolbar ────────────────────────────────────────────────────────
+          // ── Improved Toolbar ────────────────────────────────────────────────
           Container(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
             child: Row(
@@ -71,18 +71,19 @@ class _FilesScreenState extends ConsumerState<FilesScreen> {
                   width: 280,
                   child: TextBox(
                     controller: _searchCtrl,
-                    placeholder: 'Search files...',
+                    placeholder: 'Search by Title or File ID...',
                     prefix: const Padding(
-                      padding: EdgeInsets.only(left: 8),
+                      padding: EdgeInsets.only(left: 10),
                       child: Icon(FluentIcons.search, size: 14),
                     ),
                     onChanged: (v) => setState(() => _searchQuery = v.toLowerCase()),
                   ),
                 ),
                 const SizedBox(width: 12),
-                // Category Filter
+                
+                // Category Dropdown
                 SizedBox(
-                  width: 150,
+                  width: 160,
                   child: ComboBox<String>(
                     placeholder: const Text('Category'),
                     isExpanded: true,
@@ -98,82 +99,118 @@ class _FilesScreenState extends ConsumerState<FilesScreen> {
                         FileFilter(status: filter.status, category: v),
                   ),
                 ),
-                const SizedBox(width: 12),
-                // Status filter
-                ..._statusFilters.map((f) {
-                  final active = filter.status == f.value;
-                  return Padding(
-                    padding: const EdgeInsets.only(right: 6),
-                    child: Button(
-                      style: active
-                          ? ButtonStyle(
-                        backgroundColor:
-                        WidgetStateProperty.all(const Color(0xFF1B4F72)),
-                      )
-                          : null,
-                      onPressed: () => ref.read(fileFilterProvider.notifier).state =
-                          FileFilter(status: active ? null : f.value),
-                      child: Text(f.label,
-                          style: TextStyle(
-                              color: active ? Colors.white : null,
-                              fontSize: 12)),
+                const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 12),
+                  child: Divider(direction: Axis.vertical, style: DividerThemeData(verticalMargin: EdgeInsets.symmetric(vertical: 8))),
+                ),
+                
+                // Status Pills
+                Expanded(
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: _statusFilters.map((f) {
+                        final active = filter.status == f.value;
+                        return Padding(
+                          padding: const EdgeInsets.only(right: 8),
+                          child: Button(
+                            style: active
+                                ? ButtonStyle(
+                                    backgroundColor: WidgetStateProperty.all(const Color(0xFF1B4F72)),
+                                    padding: WidgetStateProperty.all(const EdgeInsets.symmetric(horizontal: 16, vertical: 8)),
+                                  )
+                                : ButtonStyle(
+                                    padding: WidgetStateProperty.all(const EdgeInsets.symmetric(horizontal: 16, vertical: 8)),
+                                  ),
+                            onPressed: () => ref.read(fileFilterProvider.notifier).state =
+                                FileFilter(status: active ? null : f.value, category: filter.category),
+                            child: Text(f.label,
+                                style: TextStyle(
+                                    color: active ? Colors.white : null,
+                                    fontSize: 12,
+                                    fontWeight: active ? FontWeight.bold : FontWeight.normal)),
+                          ),
+                        );
+                      }).toList(),
                     ),
-                  );
-                }),
+                  ),
+                ),
               ],
             ),
           ),
 
           // ── Body ───────────────────────────────────────────────────────────
           Expanded(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // File List
-                Expanded(
-                  child: filesAsync.when(
-                    loading: () => const Center(child: ProgressRing()),
-                    error: (e, _) => Center(child: Text('Error: $e')),
-                    data: (files) {
-                      final filtered = files.where((f) =>
-                      _searchQuery.isEmpty ||
-                          f.title.toLowerCase().contains(_searchQuery) ||
-                          f.category.toLowerCase().contains(_searchQuery) ||
-                          f.createdByName.toLowerCase().contains(_searchQuery)).toList();
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final isNarrow = constraints.maxWidth < 1000;
 
-                      if (filtered.isEmpty) {
-                        return const Center(
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(FluentIcons.folder, size: 56, color: Color(0xFFBDC3C7)),
-                              SizedBox(height: 12),
-                              Text('No files found',
-                                  style: TextStyle(color: Color(0xFF95A5A6), fontSize: 15)),
-                            ],
-                          ),
-                        );
-                      }
+                return Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // File List
+                    Expanded(
+                      child: filesAsync.when(
+                        loading: () => const Center(child: ProgressRing()),
+                        error: (e, _) => Center(child: Text('Error: $e')),
+                        data: (files) {
+                          final filtered = files.where((f) =>
+                          _searchQuery.isEmpty ||
+                              f.title.toLowerCase().contains(_searchQuery) ||
+                              f.id.toLowerCase().contains(_searchQuery) ||
+                              f.category.toLowerCase().contains(_searchQuery) ||
+                              f.createdByName.toLowerCase().contains(_searchQuery)).toList();
 
-                      return ListView.builder(
-                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                        itemCount: filtered.length,
-                        itemBuilder: (_, i) => FileCard(
-                          file: filtered[i],
-                          isSelected: selectedFile?.id == filtered[i].id,
-                          onTap: () => ref
-                              .read(selectedFileProvider.notifier)
-                              .state = filtered[i],
-                        ),
-                      );
-                    },
-                  ),
-                ),
+                          if (filtered.isEmpty) {
+                            return const Center(
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Icon(FluentIcons.folder, size: 56, color: Color(0xFFBDC3C7)),
+                                  SizedBox(height: 12),
+                                  Text('No files found',
+                                      style: TextStyle(color: Color(0xFF95A5A6), fontSize: 15)),
+                                ],
+                              ),
+                            );
+                          }
 
-                // Detail Panel
-                if (selectedFile != null)
-                  FileDetailPanel(file: selectedFile),
-              ],
+                          return ListView.builder(
+                            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                            itemCount: filtered.length,
+                            itemBuilder: (_, i) => FileCard(
+                              file: filtered[i],
+                              isSelected: !isNarrow && selectedFile?.id == filtered[i].id,
+                              onTap: () {
+                                ref.read(selectedFileProvider.notifier).state = filtered[i];
+                                if (isNarrow) {
+                                  showDialog(
+                                    context: context,
+                                    builder: (_) => ContentDialog(
+                                      constraints: const BoxConstraints(maxWidth: 400),
+                                      content: FileDetailPanel(file: filtered[i]),
+                                      actions: [
+                                        Button(
+                                          child: const Text('Close'),
+                                          onPressed: () => Navigator.pop(context),
+                                        ),
+                                      ],
+                                    ),
+                                  );
+                                }
+                              },
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+
+                    // Detail Panel (only on wide screens)
+                    if (!isNarrow && selectedFile != null)
+                      FileDetailPanel(file: selectedFile),
+                  ],
+                );
+              }
             ),
           ),
         ],
