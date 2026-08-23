@@ -58,6 +58,7 @@ class _CreateLetterDialogState extends ConsumerState<CreateLetterDialog> {
         type:          _type,
         fromName:      user.name,
         fromDept:      user.department,
+        toUserId:      _selectedRecipient!.uid,
         toName:        _selectedRecipient!.name,
         toDept:        _selectedRecipient!.department,
         createdBy:     user.uid,

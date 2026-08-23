@@ -46,12 +46,46 @@ class _LetterDetailPanelState extends ConsumerState<LetterDetailPanel> {
     }
   }
 
+  Future<void> _updateStatus(String status) async {
+    final user = ref.read(currentUserProvider).valueOrNull;
+    if (user == null) return;
+
+    setState(() => _submitting = true);
+    try {
+      await ref.read(letterServiceProvider).updateLetterStatus(
+        letterId:     widget.letter.id,
+        status:       status,
+        userId:       user.uid,
+        userName:     user.name,
+        targetUserId: widget.letter.createdBy,
+        subject:      widget.letter.subject,
+      );
+      
+      // Automatically add a system note
+      final actionLabel = status == 'in_progress' ? 'acknowledged' : 'completed';
+      await ref.read(letterServiceProvider).addNote(
+        letterId:      widget.letter.id,
+        content:       '--- System: Letter $actionLabel by ${user.name} ---',
+        createdBy:     user.uid,
+        createdByName: 'System',
+        createdByRole: user.role,
+      );
+    } finally {
+      if (mounted) setState(() => _submitting = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final notesAsync = ref.watch(notesProvider(widget.letter.id));
+    final currentUser = ref.watch(currentUserProvider).valueOrNull;
     final typeColor  = widget.letter.type == 'inward'
         ? const Color(0xFF1B4F72)
         : const Color(0xFF8E44AD);
+
+    final isRecipient = currentUser != null && widget.letter.toName == currentUser.name;
+    final isPending   = widget.letter.status == 'pending';
+    final isInProgress = widget.letter.status == 'in_progress';
 
     return Container(
       width: 360,
@@ -124,6 +158,33 @@ class _LetterDetailPanelState extends ConsumerState<LetterDetailPanel> {
                         const SizedBox(height: 4),
                         Text(widget.letter.body,
                             style: const TextStyle(fontSize: 12, color: Color(0xFF2C3E50))),
+                      ],
+                      if (isRecipient && (isPending || isInProgress)) ...[
+                        const SizedBox(height: 16),
+                        Row(
+                          children: [
+                            if (isPending)
+                              Expanded(
+                                child: FilledButton(
+                                  onPressed: _submitting ? null : () => _updateStatus('in_progress'),
+                                  style: ButtonStyle(
+                                    backgroundColor: WidgetStateProperty.all(const Color(0xFF27AE60)),
+                                  ),
+                                  child: const Text('Acknowledge Receipt'),
+                                ),
+                              ),
+                            if (isInProgress)
+                              Expanded(
+                                child: FilledButton(
+                                  onPressed: _submitting ? null : () => _updateStatus('completed'),
+                                  style: ButtonStyle(
+                                    backgroundColor: WidgetStateProperty.all(const Color(0xFF1B4F72)),
+                                  ),
+                                  child: const Text('Mark as Completed'),
+                                ),
+                              ),
+                          ],
+                        ),
                       ],
                     ],
                   ),

@@ -83,8 +83,8 @@ class FileModel {
       assignedTo:     d['assignedTo'],
       assignedToName: d['assignedToName'],
       fileUrl:        d['fileUrl'],
-      createdAt: (d['createdAt'] as Timestamp).toDate(),
-      updatedAt: (d['updatedAt'] as Timestamp).toDate(),
+      createdAt: (d['createdAt'] as Timestamp?)?.toDate() ?? DateTime.now(),
+      updatedAt: (d['updatedAt'] as Timestamp?)?.toDate() ?? DateTime.now(),
       movements: (d['movements'] as List? ?? [])
           .map((m) => FileMovement.fromMap(m as Map<String, dynamic>))
           .toList(),

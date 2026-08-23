@@ -4,11 +4,13 @@ import '../core/constants/app_constants.dart';
 import '../models/letter_model.dart';
 import '../models/note_model.dart';
 import 'audit_service.dart';
+import 'notification_service.dart';
 
 class LetterService {
   final _db   = FirebaseFirestore.instance;
   final _uuid = const Uuid();
   final _audit = AuditService();
+  final _notifications = NotificationService();
 
   // ── Stream Letters ──────────────────────────────────────────────────────────
   Stream<List<LetterModel>> getLetters() {
@@ -25,6 +27,7 @@ class LetterService {
     required String type,
     required String fromName,
     required String fromDept,
+    required String toUserId,
     required String toName,
     required String toDept,
     required String createdBy,
@@ -65,6 +68,58 @@ class LetterService {
       targetId: id,
       targetName: subject,
     );
+
+    // Send notification to recipient
+    await _notifications.send(
+      userId: toUserId,
+      title: 'New Letter Assigned',
+      body: '$fromName sent you a letter: $subject',
+      type: 'letter',
+      targetId: id,
+    );
+  }
+
+  // ── Update Letter Status (Acknowledgment) ──────────────────────────────────
+  Future<void> updateLetterStatus({
+    required String letterId,
+    required String status,
+    required String userId,
+    required String userName,
+    required String targetUserId, // Sender of the letter to notify
+    required String subject,
+  }) async {
+    await _db.collection(AppConstants.colLetters).doc(letterId).update({
+      'status': status,
+      'updatedAt': FieldValue.serverTimestamp(),
+    });
+
+    // Log audit
+    await _audit.log(
+      userId: userId,
+      userName: userName,
+      action: AuditAction.updateTaskStatus, // Reuse update task status for general status updates
+      targetId: letterId,
+      targetName: 'letter status to $status',
+    );
+
+    // Notify the original sender
+    if (status == 'in_progress') {
+      await _notifications.send(
+        userId: targetUserId,
+        title: 'Letter Acknowledged',
+        body: '$userName has acknowledged the receipt of: $subject',
+        type: 'letter',
+        targetId: letterId,
+      );
+    } else if (status == 'completed') {
+      await _notifications.send(
+        userId: targetUserId,
+        title: 'Letter Completed',
+        body: '$userName has marked the letter as completed: $subject',
+        type: 'letter',
+        targetId: letterId,
+      );
+    }
   }
 
   // ── Delete Letter ───────────────────────────────────────────────────────────

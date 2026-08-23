@@ -161,38 +161,51 @@ class _FormPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = FluentTheme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+
+    final bgColor = isDark ? const Color(0xFF1E1E1E) : const Color(0xFFF5F7FA);
+    final cardColor = isDark ? const Color(0xFF2C2C2C) : Colors.white;
+    final titleColor = isDark ? const Color(0xFF5DADE2) : const Color(0xFF1B4F72);
+    final labelColor = isDark ? const Color(0xFFBDC3C7) : const Color(0xFF2C3E50);
+    final subTitleColor = isDark ? const Color(0xFFAAB7B8) : const Color(0xFF7F8C8D);
+
     return Container(
-      color: const Color(0xFFF5F7FA),
+      color: bgColor,
       child: Center(
         child: Container(
           width: 420,
           padding: const EdgeInsets.symmetric(horizontal: 48, vertical: 52),
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: cardColor,
             borderRadius: BorderRadius.circular(16),
-            boxShadow: const [BoxShadow(
-              color: Color(0x14000000), blurRadius: 24, offset: Offset(0, 8),
-            )],
+            boxShadow: [
+              BoxShadow(
+                color: isDark ? Colors.black.withValues(alpha: 0.3) : const Color(0x14000000),
+                blurRadius: 24,
+                offset: const Offset(0, 8),
+              )
+            ],
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('Welcome Back', style: TextStyle(
-                fontSize: 28, fontWeight: FontWeight.bold, color: Color(0xFF1B4F72),
+              Text('Welcome Back', style: TextStyle(
+                fontSize: 28, fontWeight: FontWeight.bold, color: titleColor,
               )),
               const SizedBox(height: 4),
-              const Text('Sign in to your e-FAS account',
-                  style: TextStyle(fontSize: 13, color: Color(0xFF7F8C8D))),
+              Text('Sign in to your e-FAS account',
+                  style: TextStyle(fontSize: 13, color: subTitleColor)),
               const SizedBox(height: 36),
 
               // Email
-              _label('Email Address'),
+              _label('Email Address', labelColor),
               const SizedBox(height: 6),
               TextBox(
                 controller: emailCtrl,
                 placeholder: 'you@office.com.pk',
-                style: TextStyle(fontSize: 12),
+                style: const TextStyle(fontSize: 12),
                 keyboardType: TextInputType.emailAddress,
                 prefix: const Padding(
                   padding: EdgeInsets.only(left: 8),
@@ -202,12 +215,12 @@ class _FormPanel extends StatelessWidget {
               const SizedBox(height: 18),
 
               // Password
-              _label('Password', ),
+              _label('Password', labelColor),
               const SizedBox(height: 6),
               TextBox(
                 controller: passwordCtrl,
                 placeholder: 'Enter your password',
-                style: TextStyle(fontSize: 12),
+                style: const TextStyle(fontSize: 12),
                 obscureText: obscure,
                 prefix: const Padding(
                   padding: EdgeInsets.only(left: 8),
@@ -266,9 +279,9 @@ class _FormPanel extends StatelessWidget {
               const SizedBox(height: 36),
               const Divider(),
               const SizedBox(height: 14),
-              const Center(
+              Center(
                 child: Text('© 2025 E-filing Automation System',
-                    style: TextStyle(fontSize: 11, color: Color(0xFF95A5A6))),
+                    style: TextStyle(fontSize: 11, color: isDark ? const Color(0xFF7F8C8D) : const Color(0xFF95A5A6))),
               ),
             ],
           ),
@@ -277,6 +290,6 @@ class _FormPanel extends StatelessWidget {
     );
   }
 
-  static Widget _label(String text) => Text(text,
-      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF2C3E50)));
+  static Widget _label(String text, Color color) => Text(text,
+      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: color));
 }

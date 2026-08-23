@@ -50,8 +50,8 @@ class LetterModel {
       status:        d['status']        ?? 'pending',
       createdBy:     d['createdBy']     ?? '',
       createdByName: d['createdByName'] ?? '',
-      createdAt: (d['createdAt'] as Timestamp).toDate(),
-      updatedAt: (d['updatedAt'] as Timestamp).toDate(),
+      createdAt: (d['createdAt'] as Timestamp?)?.toDate() ?? DateTime.now(),
+      updatedAt: (d['updatedAt'] as Timestamp?)?.toDate() ?? DateTime.now(),
       dueDate: d['dueDate'] != null ? (d['dueDate'] as Timestamp).toDate() : null,
     );
   }
